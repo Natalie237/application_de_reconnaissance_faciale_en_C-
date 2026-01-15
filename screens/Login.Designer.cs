@@ -28,12 +28,32 @@
         /// </summary>
         private void InitializeComponent()
         {
-            this.components = new System.ComponentModel.Container();
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(800, 450);
-            this.Text = "Login";
+            photoCapture = new PictureBox();
+            ((System.ComponentModel.ISupportInitialize)photoCapture).BeginInit();
+            SuspendLayout();
+            // 
+            // photoCapture
+            // 
+            photoCapture.Location = new Point(3, 4);
+            photoCapture.Name = "photoCapture";
+            photoCapture.Size = new Size(620, 497);
+            photoCapture.TabIndex = 0;
+            photoCapture.TabStop = false;
+            // 
+            // Login
+            // 
+            AutoScaleDimensions = new SizeF(8F, 20F);
+            AutoScaleMode = AutoScaleMode.Font;
+            ClientSize = new Size(863, 507);
+            Controls.Add(photoCapture);
+            Name = "Login";
+            Text = "Login";
+            ((System.ComponentModel.ISupportInitialize)photoCapture).EndInit();
+            ResumeLayout(false);
         }
 
         #endregion
+
+        private PictureBox photoCapture;
     }
 }
