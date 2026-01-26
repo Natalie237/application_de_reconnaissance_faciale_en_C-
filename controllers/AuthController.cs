@@ -1,6 +1,6 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System.Linq;
+using Emgu.CV;
 
 namespace FaceDetector3._0.controllers
 {
