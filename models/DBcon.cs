@@ -1,73 +1,34 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data;
-using System.Data.Odbc;
+﻿using System.Data.SQLite;
+using Dapper;
 
-namespace FaceDetector3._0.models
+public class DatabaseService
 {
-    internal class DBcon
+    private string _connectionString = "Data Source=face_database.db;Version=3;";
+
+    public void SaveUser(User user)
     {
-        private readonly string _connexionString = "dsn=test_adonet";
-
-        private OdbcConnection GetConnection()
+        using (var db = new SQLiteConnection(_connectionString))
         {
-            var conn = new OdbcConnection(_connexionString);
-            conn.Open();
-            return conn;
+            string sql = @"INSERT INTO Users (UserNom, UserPrenom, UserEmail, UserPassword, UserPhoto) 
+                           VALUES (@UserNom, @UserPrenom, @UserEmail, @UserPassword, @UserPhoto)";
+            db.Execute(sql, user);
         }
+    }
 
-        // Récupère l'utilisateur par id (label du recognizer)
-        public User? GetUserById(int id)
+    public void AddPointage(int userId)
+    {
+        using (var db = new SQLiteConnection(_connectionString))
         {
-            using var conn = GetConnection();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT userId, userNom, userPrenom, userEmail, userPassword, userPhoto FROM Users WHERE userId = ?";
-            cmd.Parameters.Add("userId", OdbcType.Int).Value = id;
-
-            using var rdr = cmd.ExecuteReader();
-            if (!rdr.Read()) return null;
-
-            return new User
-            {
-                UserId = rdr.GetInt32(0),
-                UserNom = rdr.IsDBNull(1) ? string.Empty : rdr.GetString(1),
-                UserPrenom = rdr.IsDBNull(2) ? string.Empty : rdr.GetString(2),
-                UserEmail = rdr.IsDBNull(3) ? string.Empty : rdr.GetString(3),
-                UserPassword = rdr.IsDBNull(4) ? string.Empty : rdr.GetString(4),
-                UserPhoto = rdr.IsDBNull(5) ? null : rdr.GetString(5)
-            };
+            string sql = "INSERT INTO Pointages (UserId, DateHeure) VALUES (@id, @dt)";
+            db.Execute(sql, new { id = userId, dt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") });
         }
+    }
 
-        // Insère un pointage (scan). Table attendue: Attendance(userId INT, scannedAt DATETIME)
-        public void InsertScan(int userId, DateTime scannedAt)
+    public List<User> GetAllUsers()
+    {
+        using (var db = new SQLiteConnection(_connectionString))
         {
-            using var conn = GetConnection();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "INSERT INTO Attendance (userId, scannedAt) VALUES (?, ?)";
-            cmd.Parameters.Add("userId", OdbcType.Int).Value = userId;
-            cmd.Parameters.Add("scannedAt", OdbcType.DateTime).Value = scannedAt;
-            cmd.ExecuteNonQuery();
-        }
-
-        // Récupère tous les scans d'un utilisateur entre deux dates
-        public List<DateTime> GetScansForUserBetween(int userId, DateTime from, DateTime to)
-        {
-            var list = new List<DateTime>();
-            using var conn = GetConnection();
-            using var cmd = conn.CreateCommand();
-            cmd.CommandText = "SELECT scannedAt FROM Attendance WHERE userId = ? AND scannedAt BETWEEN ? AND ? ORDER BY scannedAt";
-            cmd.Parameters.Add("userId", OdbcType.Int).Value = userId;
-            cmd.Parameters.Add("from", OdbcType.DateTime).Value = from;
-            cmd.Parameters.Add("to", OdbcType.DateTime).Value = to;
-
-            using var rdr = cmd.ExecuteReader();
-            while (rdr.Read())
-            {
-                if (!rdr.IsDBNull(0))
-                    list.Add(rdr.GetDateTime(0));
-            }
-
-            return list;
+            return db.Query<User>("SELECT * FROM Users").ToList();
         }
     }
 }

@@ -28,32 +28,33 @@
         /// </summary>
         private void InitializeComponent()
         {
-            photoCapture = new PictureBox();
-            ((System.ComponentModel.ISupportInitialize)photoCapture).BeginInit();
+            photoRec = new PictureBox();
+            ((System.ComponentModel.ISupportInitialize)photoRec).BeginInit();
             SuspendLayout();
             // 
-            // photoCapture
+            // photoRec
             // 
-            photoCapture.Location = new Point(3, 4);
-            photoCapture.Name = "photoCapture";
-            photoCapture.Size = new Size(620, 497);
-            photoCapture.TabIndex = 0;
-            photoCapture.TabStop = false;
+            photoRec.Location = new Point(3, 4);
+            photoRec.Name = "photoRec";
+            photoRec.Size = new Size(620, 497);
+            photoRec.TabIndex = 0;
+            photoRec.TabStop = false;
             // 
             // Login
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(863, 507);
-            Controls.Add(photoCapture);
+            Controls.Add(photoRec);
             Name = "Login";
             Text = "Login";
-            ((System.ComponentModel.ISupportInitialize)photoCapture).EndInit();
+            Load += Login_Load;
+            ((System.ComponentModel.ISupportInitialize)photoRec).EndInit();
             ResumeLayout(false);
         }
 
         #endregion
 
-        private PictureBox photoCapture;
+        private PictureBox photoRec;
     }
 }
