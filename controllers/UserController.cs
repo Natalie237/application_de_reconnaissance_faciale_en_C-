@@ -1,110 +1,178 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Data.SQLite;
-using System.Drawing;
-using System.Linq;
-using Dapper; // Pour simplifier les requêtes SQL
+﻿using Dapper;
 using Emgu.CV;
 using Emgu.CV.CvEnum;
-using Windows.Storage;
+using System.Data.SQLite;
 
-namespace FaceDetector3._0.controllers
+internal class UserController
 {
-    internal class UserController
+    private readonly string _connectionString = "Data Source=projetcsharp.db;Version=3;";
+
+    public UserController()
     {
-        public static string appPath = AppDomain.CurrentDomain.BaseDirectory;
-        private static readonly string v = Path.Combine(appPath, "haarcascade_frontalface_default.xml");
-        string xmlPath = v;
-        private readonly string _connectionString = "Data Source=projetcsharp.db;Version=3;";
-
-        public UserController()
+        // Initialisation de la base de données
+        using (var db = new SQLiteConnection(_connectionString))
         {
-            // Initialisation de la base de données si elle n'existe pas
-            using var db = new SQLiteConnection(_connectionString);
-            db.Open();
-            {
-                db.Execute(@"CREATE TABLE IF NOT EXISTS Users (
-                                UserId INTEGER PRIMARY KEY AUTOINCREMENT,
-                                UserNom TEXT,
-                                UserPrenom TEXT,
-                                UserEmail TEXT,
-                                UserPassword TEXT,
-                                UserPhoto BLOB)");
+            db.Open(); // On ouvre explicitement
 
-                db.Execute(@"CREATE TABLE IF NOT EXISTS Pointages (
-                                PointageId INTEGER PRIMARY KEY AUTOINCREMENT,
-                                UserId INTEGER,
-                                DateHeure DATETIME,
-                                TypeAction TEXT)");
-            }
+            // Table Users
+            db.Execute(@"CREATE TABLE IF NOT EXISTS Users (
+                            UserId INTEGER PRIMARY KEY AUTOINCREMENT,
+                            UserNom TEXT,
+                            UserPrenom TEXT,
+                            UserEmail TEXT,
+                            UserPassword TEXT,
+                            UserPhoto BLOB)");
+
+            // Table Pointages
+            db.Execute(@"CREATE TABLE IF NOT EXISTS Pointages (
+                            PointageId INTEGER PRIMARY KEY AUTOINCREMENT,
+                            UserId INTEGER,
+                            DateHeure TEXT, 
+                            TypeAction TEXT)");
         }
+    }
 
-        // --- SECTION INSCRIPTION ---
-
-        public bool RegisterUser(User user, Mat faceMat)
+    public bool RegisterUser(User user, Mat faceMat)
+    {
+        try
         {
-            try
+            if (faceMat == null || faceMat.IsEmpty) return false;
+
+            // Prétraitement
+            using (Mat grayFace = new Mat())
             {
-                // Prétraitement de l'image (Grayscale + Resize 100x100)
-                Mat grayFace = new Mat();
-                CvInvoke.CvtColor(faceMat, grayFace, ColorConversion.Bgr2Gray);
+                // On vérifie si l'image est déjà en gris ou pas
+                if (faceMat.NumberOfChannels > 1)
+                    CvInvoke.CvtColor(faceMat, grayFace, ColorConversion.Bgr2Gray);
+                else
+                    faceMat.CopyTo(grayFace);
+
                 CvInvoke.Resize(grayFace, grayFace, new Size(100, 100));
-
-                // Conversion Mat vers byte[] (Option B)
                 user.UserPhoto = MatToBytes(grayFace);
-
-                using (var db = new SQLiteConnection(_connectionString))
-                {
-                    string sql = @"INSERT INTO Users (UserNom, UserPrenom, UserEmail, UserPassword, UserPhoto) 
-                                   VALUES (@UserNom, @UserPrenom, @UserEmail, @UserPassword, @UserPhoto)";
-                    db.Execute(sql, user);
-                }
-                return true;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine("Erreur Inscription : " + ex.Message);
-                return false;
-            }
-        }
 
-        // --- SECTION POINTAGE (CONNEXION) ---
-
-        public string LogAttendance(int userId)
-        {
             using (var db = new SQLiteConnection(_connectionString))
             {
-                // Vérifier le dernier passage pour alterner Entrée/Sortie
-                var lastAction = db.QueryFirstOrDefault<string>(
-                    "SELECT TypeAction FROM Pointages WHERE UserId = @id ORDER BY DateHeure DESC LIMIT 1",
-                    new { id = userId });
+                db.Open();
+                // Utilisation de paramètres explicites pour éviter tout conflit de mapping Dapper
+                string sql = @"INSERT INTO Users (UserNom, UserPrenom, UserEmail, UserPassword, UserPhoto) 
+                               VALUES (@UserNom, @UserPrenom, @UserEmail, @UserPassword, @UserPhoto)";
 
+                int rowsAffected = db.Execute(sql, user);
+                return rowsAffected > 0;
+            }
+        }
+        catch (Exception ex)
+        {
+            // IMPORTANT : Affiche l'erreur réelle dans la console de debug (F5)
+            System.Diagnostics.Debug.WriteLine("ERREUR SQL : " + ex.Message);
+            return false;
+        }
+    }
+
+    public List<User> GetAllUsers()
+    {
+        var users = new List<User>();
+        // Ici, ajoutez la logique pour récupérer tous les utilisateurs depuis la base de données.
+        // Exemple fictif :
+         using (var connection = new SQLiteConnection(_connectionString))
+        {
+            connection.Open();
+            var command = @"SELECT UserId, UserNom, UserPrenom, UserEmail, UserPassword, UserPhoto FROM Users";
+            using (var reader = connection.ExecuteReader(command))
+            {
+                while (reader.Read())
+                {
+                    users.Add(new User
+                    {
+                        UserId = reader.GetInt32(0),
+                        UserNom = reader.GetString(1),
+                        UserPrenom = reader.GetString(2),
+                        UserEmail = reader.GetString(3),
+                        UserPassword = reader.GetString(4),
+                        UserPhoto = reader.IsDBNull(5) ? null : (byte[])reader[5]
+                    });
+                }
+            }
+         }
+        return users;
+    }
+
+    // Ajoutez cette méthode à la classe UserController pour corriger l'erreur CS0103
+    private byte[] MatToBytes(Mat mat)
+    {
+        if (mat == null || mat.IsEmpty)
+            return Array.Empty<byte>();
+
+        // On suppose que l'image est en niveau de gris (1 canal)
+        byte[] data = new byte[mat.Rows * mat.Cols];
+        System.Runtime.InteropServices.Marshal.Copy(mat.DataPointer, data, 0, data.Length);
+        return data;
+    }
+
+    public TimeSpan GetWeeklyWorkTime(int userId, DateTime startOfWeek)
+    {
+        DateTime endOfWeek = startOfWeek.AddDays(7);
+        TimeSpan totalDuration = TimeSpan.Zero;
+
+        using (var db = new SQLiteConnection(_connectionString))
+        {
+            // Récupérer tous les logs de la semaine pour cet utilisateur
+            var logs = db.Query<dynamic>(
+                @"SELECT DateHeure, TypeAction 
+              FROM Pointages 
+              WHERE UserId = @id AND DateHeure BETWEEN @start AND @end 
+              ORDER BY DateHeure ASC",
+                new { id = userId, start = startOfWeek, end = endOfWeek }).ToList();
+
+            for (int i = 0; i < logs.Count - 1; i++)
+            {
+                // On cherche une paire : une ENTREE suivie d'une SORTIE
+                if (logs[i].TypeAction == "ENTREE" && logs[i + 1].TypeAction == "SORTIE")
+                {
+                    DateTime entree = DateTime.Parse(logs[i].DateHeure.ToString());
+                    DateTime sortie = DateTime.Parse(logs[i + 1].DateHeure.ToString());
+
+                    totalDuration += (sortie - entree);
+
+                    // On saute l'élément suivant car il a déjà été traité comme 'SORTIE'
+                    i++;
+                }
+            }
+        }
+        return totalDuration;
+    }
+
+    public string LogAttendance(int userId)
+    {
+        try
+        {
+            using (var db = new System.Data.SQLite.SQLiteConnection(_connectionString))
+            {
+                db.Open();
+
+                //1. Recherche du dernier pointage de l'utilisateur
+
+                // On recupere le type d'action du pointage le plus recent (ORDER BY DateHeure DESC)
+                string sqlLastAction = @"SELECT TypeAction FROM pointages WHERE UserId = @id ORDER BY PointageId DESC LIMIT 1";
+                var lastAction = db.QueryFirstOrDefault<string>(sqlLastAction, new { id = userId });
+
+                //2. determination de la nouvelle action (Alternance)
+                //Si pas de dernier passage, ou si c'etait une sortie, on cree une Entree
                 string newAction = (lastAction == "ENTREE") ? "SORTIE" : "ENTREE";
+                // 3. Insertion du nouveau pointage
 
-                db.Execute("INSERT INTO Pointages (UserId, DateHeure, TypeAction) VALUES (@id, @dt, @type)",
-                    new { id = userId, dt = DateTime.Now, type = newAction });
+                string sqlInsert = @"INSERT INTO Pointages(UserId,DateHeure,TypeAction) VALUES(@id,@dt,@type)";
+                db.Execute(sqlInsert, new { id = userId, dt = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"), type = newAction });
 
                 return newAction;
             }
+
         }
-
-        // --- UTILS ---
-
-        public List<User> GetAllUsers()
+        catch (Exception ex)
         {
-            using (var db = new SQLiteConnection(_connectionString))
-            {
-                return db.Query<User>("SELECT * FROM Users").ToList();
-            }
-        }
-
-        private byte[] MatToBytes(Mat mat)
-        {
-            using (var vector = new Emgu.CV.Util.VectorOfByte())
-            {
-                CvInvoke.Imencode(".jpg", mat, vector);
-                return vector.ToArray();
-            }
+            System.Diagnostics.Debug.WriteLine(ex.Message);
+            return "Erreur: " + ex.Message.ToString();
         }
     }
 }

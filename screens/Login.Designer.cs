@@ -28,33 +28,46 @@
         /// </summary>
         private void InitializeComponent()
         {
-            photoRec = new PictureBox();
-            ((System.ComponentModel.ISupportInitialize)photoRec).BeginInit();
+            components = new System.ComponentModel.Container();
+            lblStatut = new Label();
+            picLogin = new Emgu.CV.UI.ImageBox();
+            ((System.ComponentModel.ISupportInitialize)picLogin).BeginInit();
             SuspendLayout();
             // 
-            // photoRec
+            // lblStatut
             // 
-            photoRec.Location = new Point(3, 4);
-            photoRec.Name = "photoRec";
-            photoRec.Size = new Size(620, 497);
-            photoRec.TabIndex = 0;
-            photoRec.TabStop = false;
+            lblStatut.AutoSize = true;
+            lblStatut.Location = new Point(872, 136);
+            lblStatut.Name = "lblStatut";
+            lblStatut.Size = new Size(50, 20);
+            lblStatut.TabIndex = 1;
+            lblStatut.Text = "label1";
+            // 
+            // picLogin
+            // 
+            picLogin.Location = new Point(12, 12);
+            picLogin.Name = "picLogin";
+            picLogin.Size = new Size(506, 483);
+            picLogin.TabIndex = 2;
+            picLogin.TabStop = false;
             // 
             // Login
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(863, 507);
-            Controls.Add(photoRec);
+            ClientSize = new Size(1152, 507);
+            Controls.Add(picLogin);
+            Controls.Add(lblStatut);
             Name = "Login";
             Text = "Login";
             Load += Login_Load;
-            ((System.ComponentModel.ISupportInitialize)photoRec).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picLogin).EndInit();
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
-
-        private PictureBox photoRec;
+        private Label lblStatut;
+        private Emgu.CV.UI.ImageBox picLogin;
     }
 }

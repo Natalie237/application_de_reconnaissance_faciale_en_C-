@@ -23,31 +23,38 @@ namespace FaceDetector3._0.engine
         public bool TrainModel()
         {
             _cachedUsers = _userController.GetAllUsers();
+           
 
-            if (_cachedUsers.Count == 0) return false;
+            if (_cachedUsers == null || _cachedUsers.Count == 0) return false;
 
             List<Mat> faceImages = new List<Mat>();
             List<int> faceIds = new List<int>();
 
-            foreach (var user in _cachedUsers)
+            for (int i=0; i < _cachedUsers.Count; i++)
             {
-                if (user.UserPhoto != null && user.UserPhoto.Length > 0)
+                if(_cachedUsers[i].UserPhoto != null)
                 {
-                    Mat faceMat = new Mat();
-                    // Décoder le BLOB (byte[]) en image Grayscale pour le moteur
-                    CvInvoke.Imdecode(user.UserPhoto, Emgu.CV.CvEnum.ImreadModes.Grayscale, faceMat);
+                    //convertir byte[] en Mat(Grayscale)
 
-                    if (!faceMat.IsEmpty)
-                    {
-                        faceImages.Add(faceMat);
-                        faceIds.Add(user.UserId);
-                    }
+                    Mat face = BytesToMat(_cachedUsers[i].UserPhoto);
+                    faceImages.Add(face);
+                    faceIds.Add(i);
                 }
             }
 
             if (faceImages.Count > 0)
             {
-                _recognizer.Train(faceImages.ToArray(), faceIds.ToArray());
+                //Entrainement du modele avec les images et leurs ids
+
+                try
+                {
+                    _recognizer.Train(faceImages.ToArray(), faceIds.ToArray());
+                }
+                catch (Exception e)
+                {
+
+                    MessageBox.Show("Erreur: " + e.Message.ToString());
+                }
                 _isTrained = true;
                 return true;
             }
@@ -58,27 +65,40 @@ namespace FaceDetector3._0.engine
         // 2. Prédire l'identité d'un visage détecté
         public User PredictUser(Mat capturedFace)
         {
-            if (!_isTrained || capturedFace.IsEmpty) return null;
-
-            // Préparation de l'image (même traitement qu'à l'inscription)
-            Mat gray = new Mat();
-            if (capturedFace.NumberOfChannels > 1)
-                CvInvoke.CvtColor(capturedFace, gray, Emgu.CV.CvEnum.ColorConversion.Bgr2Gray);
-            else
-                gray = capturedFace;
-
-            CvInvoke.Resize(gray, gray, new System.Drawing.Size(100, 100));
-
-            // Comparaison
-            var result = _recognizer.Predict(gray);
-
-            // result.Label est l'UserId, result.Distance est le score (bas = meilleur)
-            if (result.Label != -1 && result.Distance < 80)
+          if(!_isTrained || capturedFace == null)
             {
-                return _cachedUsers.FirstOrDefault(u => u.UserId == result.Label);
+                return null;
             }
+            // preparation de l'image en gris et 100*100 comme a l'inscription
+            Mat grayFace = new Mat();
+            if (capturedFace.NumberOfChannels > 1)
+            {
+                CvInvoke.CvtColor(capturedFace, grayFace, Emgu.CV.CvEnum.ColorConversion.Bgr2Gray);
+            }
+            else
+            {
+                capturedFace.CopyTo(grayFace);
+            }
+            CvInvoke.Resize(grayFace,grayFace,new Size(100,100));
 
-            return null;
+            //prediction
+
+            var result = _recognizer.Predict(grayFace);
+            // result.Label correspond a l'index i stocke lors du Train
+            // result.Distance est le score( plus il est bas, plus c'est precis)
+
+            if(result.Label != -1 && result.Distance < 100) // Seuil de confiance
+            {
+                return _cachedUsers[result.Label];
+            }
+                return null;
+        }
+
+        private Mat BytesToMat(byte[] bytes)
+        {
+            Mat mat = new Mat();
+            CvInvoke.Imdecode(bytes, Emgu.CV.CvEnum.ImreadModes.Grayscale, mat);
+            return mat;
         }
     }
 }
