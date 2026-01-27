@@ -22,43 +22,42 @@ namespace FaceDetector3._0.engine
         // 1. Charger et entraîner le modèle avec les visages en BD
         public bool TrainModel()
         {
+            _isTrained = false; // Reset avant de commencer
             _cachedUsers = _userController.GetAllUsers();
-           
 
             if (_cachedUsers == null || _cachedUsers.Count == 0) return false;
 
             List<Mat> faceImages = new List<Mat>();
             List<int> faceIds = new List<int>();
 
-            for (int i=0; i < _cachedUsers.Count; i++)
+            for (int i = 0; i < _cachedUsers.Count; i++)
             {
-                if(_cachedUsers[i].UserPhoto != null)
+                if (_cachedUsers[i].UserPhoto != null && _cachedUsers[i].UserPhoto.Length > 0)
                 {
-                    //convertir byte[] en Mat(Grayscale)
-
                     Mat face = BytesToMat(_cachedUsers[i].UserPhoto);
-                    faceImages.Add(face);
-                    faceIds.Add(i);
+                    if (!face.IsEmpty)
+                    {
+                        faceImages.Add(face);
+                        faceIds.Add(i);
+                    }
                 }
             }
 
             if (faceImages.Count > 0)
             {
-                //Entrainement du modele avec les images et leurs ids
-
                 try
                 {
+                    // IMPORTANT : Convertir en Array pour OpenCV
                     _recognizer.Train(faceImages.ToArray(), faceIds.ToArray());
+                    _isTrained = true;
+                    return true;
                 }
                 catch (Exception e)
                 {
-
-                    MessageBox.Show("Erreur: " + e.Message.ToString());
+                    MessageBox.Show("Erreur Entraînement : " + e.Message);
+                    return false;
                 }
-                _isTrained = true;
-                return true;
             }
-
             return false;
         }
 

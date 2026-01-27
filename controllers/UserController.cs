@@ -101,14 +101,18 @@ internal class UserController
     // Ajoutez cette méthode à la classe UserController pour corriger l'erreur CS0103
     private byte[] MatToBytes(Mat mat)
     {
-        if (mat == null || mat.IsEmpty)
-            return Array.Empty<byte>();
+        if (mat == null || mat.IsEmpty) return Array.Empty<byte>();
 
-        // On suppose que l'image est en niveau de gris (1 canal)
-        byte[] data = new byte[mat.Rows * mat.Cols];
-        System.Runtime.InteropServices.Marshal.Copy(mat.DataPointer, data, 0, data.Length);
-        return data;
+        // Utiliser Imencode pour transformer le Mat en format image réel (JPG)
+        using (var vector = new Emgu.CV.Util.VectorOfByte())
+        {
+            CvInvoke.Imencode(".jpg", mat, vector);
+            return vector.ToArray();
+        }
     }
+
+    // Ta méthode GetAllUsers() est correcte, mais assure-toi que BytesToMat dans FaceEngine 
+    // utilise Imdecode pour faire l'inverse
 
     public TimeSpan GetWeeklyWorkTime(int userId, DateTime startOfWeek)
     {

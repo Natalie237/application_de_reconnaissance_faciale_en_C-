@@ -30,6 +30,7 @@
         {
             components = new System.ComponentModel.Container();
             panel1 = new Panel();
+            picPreview = new Emgu.CV.UI.ImageBox();
             txtPassword = new TextBox();
             btnTakePicture = new Button();
             picWebcam = new Emgu.CV.UI.ImageBox();
@@ -37,15 +38,16 @@
             txtEmail = new TextBox();
             txtPrenom = new TextBox();
             txtNom = new TextBox();
-            picPreview = new Emgu.CV.UI.ImageBox();
+            panel2 = new Panel();
             panel1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)picWebcam).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picPreview).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)picWebcam).BeginInit();
+            panel2.SuspendLayout();
             SuspendLayout();
             // 
             // panel1
             // 
-            panel1.Controls.Add(picPreview);
+            panel1.Controls.Add(panel2);
             panel1.Controls.Add(txtPassword);
             panel1.Controls.Add(btnTakePicture);
             panel1.Controls.Add(picWebcam);
@@ -57,6 +59,14 @@
             panel1.Name = "panel1";
             panel1.Size = new Size(1465, 497);
             panel1.TabIndex = 0;
+            // 
+            // picPreview
+            // 
+            picPreview.Location = new Point(16, 17);
+            picPreview.Name = "picPreview";
+            picPreview.Size = new Size(197, 196);
+            picPreview.TabIndex = 2;
+            picPreview.TabStop = false;
             // 
             // txtPassword
             // 
@@ -118,13 +128,14 @@
             txtNom.Size = new Size(285, 41);
             txtNom.TabIndex = 1;
             // 
-            // picPreview
+            // panel2
             // 
-            picPreview.Location = new Point(1250, 44);
-            picPreview.Name = "picPreview";
-            picPreview.Size = new Size(197, 187);
-            picPreview.TabIndex = 2;
-            picPreview.TabStop = false;
+            panel2.BorderStyle = BorderStyle.Fixed3D;
+            panel2.Controls.Add(picPreview);
+            panel2.Location = new Point(1234, 18);
+            panel2.Name = "panel2";
+            panel2.Size = new Size(227, 226);
+            panel2.TabIndex = 8;
             // 
             // Register
             // 
@@ -137,8 +148,9 @@
             Load += Register_Load;
             panel1.ResumeLayout(false);
             panel1.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)picWebcam).EndInit();
             ((System.ComponentModel.ISupportInitialize)picPreview).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picWebcam).EndInit();
+            panel2.ResumeLayout(false);
             ResumeLayout(false);
         }
 
@@ -153,5 +165,6 @@
         private Button btnTakePicture;
         private TextBox txtPassword;
         private Emgu.CV.UI.ImageBox picPreview;
+        private Panel panel2;
     }
 }
